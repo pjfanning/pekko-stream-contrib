@@ -322,6 +322,21 @@ class ValveSpec extends AnyWordSpec with ScalaFutures {
           }.failed.futureValue shouldBe a[StreamDetachedException]
       }
     }
+
+    "fail to flip" in {
+
+      val (switchFut, terminatedFut) = Source.empty
+        .viaMat(new Valve(SwitchMode.Close))(Keep.right)
+        .toMat(Sink.ignore)(Keep.both)
+        .run()
+
+      whenReady(switchFut.zip(terminatedFut)) {
+        case (switch, _) =>
+          after(100 millis, system.scheduler) {
+            switch.flip(Open)
+          }.failed.futureValue shouldBe a[StreamDetachedException]
+      }
+    }
   }
 
 }
