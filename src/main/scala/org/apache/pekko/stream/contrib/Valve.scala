@@ -114,8 +114,10 @@ final class Valve[A](mode: SwitchMode) extends GraphStageWithMaterializedValue[F
 
       override def flip(flipToMode: SwitchMode): Future[Boolean] = {
         val promise = Promise[Boolean]()
-        flipCallback.invoke((flipToMode, promise))
-        promise.future
+        implicit val ec: ExecutionContext = materializer.executionContext
+        flipCallback
+          .invokeWithFeedback((flipToMode, promise))
+          .flatMap(_ => promise.future)
       }
 
       override def getMode(): Future[SwitchMode] = {
